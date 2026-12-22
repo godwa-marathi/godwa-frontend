@@ -1,25 +1,67 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
-import { PoemCard } from "@/components/Cards";
-import { Search, SlidersHorizontal } from "lucide-react";
-import { PoemOut, TagWithCount } from "@/lib/types";
+import { PoemRow } from "@/components/PoemRow";
+import { ArrowUp, Loader2, Search } from "lucide-react";
+import { ExplorePage, ExploreSort, TagWithCount } from "@/lib/types";
 import { useLanguage } from "@/lib/LanguageContext";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 
-export function ExploreClientView() {
-    const { t } = useLanguage();
-    // "" = All. Otherwise a tag slug (categories are tags too), e.g. /explore?tag=nature
-    const [selectedTag, setSelectedTag] = useState("");
-    const [searchQuery, setSearchQuery] = useState("");
+export const EXPLORE_PAGE_SIZE = 30;
+const SORTS: ExploreSort[] = ["new", "liked", "title"];
 
-    React.useEffect(() => {
-        const tag = new URLSearchParams(window.location.search).get("tag");
-        if (tag) setSelectedTag(tag.trim().toLocaleLowerCase());
+function readUrl() {
+    if (typeof window === "undefined") return { tag: "", q: "", sort: "new" as ExploreSort };
+    const p = new URLSearchParams(window.location.search);
+    const sort = p.get("sort") as ExploreSort | null;
+    return {
+        tag: (p.get("tag") || "").trim().toLocaleLowerCase(),
+        q: p.get("q") || "",
+        sort: sort && SORTS.includes(sort) ? sort : "new",
+    };
+}
+
+function useDebounced<T>(value: T, ms: number): T {
+    const [v, setV] = useState(value);
+    useEffect(() => {
+        const id = setTimeout(() => setV(value), ms);
+        return () => clearTimeout(id);
+    }, [value, ms]);
+    return v;
+}
+
+export function ExploreClientView() {
+    const { t, language } = useLanguage();
+    // "" = All. Otherwise a tag slug (categories are tags too), e.g. /explore?tag=nature
+    const [tag, setTag] = useState("");
+    const [query, setQuery] = useState("");
+    const [sort, setSort] = useState<ExploreSort>("new");
+    const debouncedQuery = useDebounced(query.trim(), 250);
+    const listTopRef = useRef<HTMLDivElement>(null);
+    const sentinelRef = useRef<HTMLDivElement>(null);
+    const [showTop, setShowTop] = useState(false);
+    const firstRender = useRef(true);
+
+    useEffect(() => {
+        const u = readUrl();
+        setTag(u.tag);
+        setQuery(u.q);
+        setSort(u.sort);
     }, []);
+
+    // Keep tag / q / sort in the URL (shareable, Back-friendly) without a navigation.
+    useEffect(() => {
+        if (firstRender.current) { firstRender.current = false; return; }
+        const p = new URLSearchParams();
+        if (tag) p.set("tag", tag);
+        if (debouncedQuery) p.set("q", debouncedQuery);
+        if (sort !== "new") p.set("sort", sort);
+        const qs = p.toString();
+        window.history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
+    }, [tag, debouncedQuery, sort]);
 
     // Category chips are admin-managed (see /admin/tags).
     const { data: categories } = useQuery({
@@ -28,123 +70,202 @@ export function ExploreClientView() {
         staleTime: 60_000,
     });
 
-    // Fetch approved poems from database
-    const { data: allPoems, isLoading, error } = useQuery({
-        queryKey: ["poems", "explore"],
-        queryFn: () => api.get<PoemOut[]>("/api/poems/"),
+    const {
+        data, isLoading, isError, error, fetchNextPage, hasNextPage,
+        isFetchingNextPage, isFetchNextPageError, refetch,
+    } = useInfiniteQuery({
+        queryKey: ["poems", "explore", tag, debouncedQuery, sort],
+        initialPageParam: 1,
+        queryFn: ({ pageParam }) => {
+            const p = new URLSearchParams({ page: String(pageParam), page_size: String(EXPLORE_PAGE_SIZE), sort });
+            if (tag) p.set("tag", tag);
+            if (debouncedQuery) p.set("q", debouncedQuery);
+            return api.get<ExplorePage>(`/api/poems/explore?${p.toString()}`);
+        },
+        getNextPageParam: (last) => (last.page * last.page_size < last.total ? last.page + 1 : undefined),
+        staleTime: 5 * 60_000, // Back from a poem keeps the loaded pages (and scroll position)
     });
 
-    // Client-side filtering for better UX (can be moved to server-side later)
-    const filteredPoems = React.useMemo(() => {
-        if (!allPoems) return [];
-        return allPoems.filter(poem => {
-            const matchesCategory = !selectedTag || (poem.tags ?? []).some(tag => tag.slug === selectedTag);
-            const matchesSearch = poem.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                (poem.poet?.name?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false);
-            return matchesCategory && matchesSearch;
-        });
-    }, [allPoems, selectedTag, searchQuery]);
+    const poems = useMemo(() => data?.pages.flatMap((p) => p.items) ?? [], [data]);
+    const total = data?.pages[0]?.total ?? 0;
+    const pagesLoaded = data?.pages.length ?? 0;
 
-    const chipClass = (active: boolean) =>
-        `flex-shrink-0 px-6 py-2.5 rounded-full text-sm font-english font-semibold transition-all shadow-sm ${active
-            ? "bg-maroon text-white shadow-maroon/20 scale-105"
-            : "bg-white text-foreground/60 border border-gold/10 hover:border-maroon/40 hover:text-maroon"
+    // Infinite scroll: load the next page when the sentinel is ~600px from the viewport.
+    // Stops after a failed page load until the user presses retry (no request loop).
+    useEffect(() => {
+        const el = sentinelRef.current;
+        if (!el || typeof IntersectionObserver === "undefined") return;
+        const io = new IntersectionObserver(
+            (entries) => {
+                if (entries.some((e) => e.isIntersecting) && hasNextPage && !isFetchingNextPage && !isFetchNextPageError) {
+                    fetchNextPage();
+                }
+            },
+            { rootMargin: "600px 0px" },
+        );
+        io.observe(el);
+        return () => io.disconnect();
+    }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage, poems.length]);
+
+    useEffect(() => {
+        const onScroll = () => setShowTop(window.scrollY > 800);
+        window.addEventListener("scroll", onScroll, { passive: true });
+        return () => window.removeEventListener("scroll", onScroll);
+    }, []);
+
+    const scrollToList = () => listTopRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    const changeTag = (slug: string) => { setTag(slug); scrollToList(); };
+    const changeSort = (s: ExploreSort) => { setSort(s); scrollToList(); };
+
+    const tabClass = (active: boolean) =>
+        `shrink-0 rounded-full px-3.5 py-1.5 text-sm transition-colors sm:rounded-none sm:px-0 sm:py-1 sm:border-b-2 ${active
+            ? "bg-maroon text-white font-semibold sm:bg-transparent sm:text-maroon sm:border-maroon"
+            : "bg-white border border-gold/15 text-foreground/70 hover:text-maroon sm:bg-transparent sm:border-0 sm:border-b-2 sm:border-transparent"
         }`;
-    const isFreeTagSelected = !!selectedTag && !(categories ?? []).some(c => c.slug === selectedTag);
+    const isFreeTagSelected = !!tag && !(categories ?? []).some((c) => c.slug === tag);
+    const fontClass = language === "roman" ? "font-english" : "font-marathi";
 
     return (
         <main className="min-h-screen flex flex-col bg-background">
             <Navbar />
 
-            <section className="pt-12 pb-6 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
-                    <div>
-                        <h1 className="text-4xl font-serif font-bold text-foreground">{t.explore_title}</h1>
-                        <p className="text-foreground/60 font-english mt-1">{t.explore_subtitle}</p>
-                    </div>
-
-                    <div className="relative group max-w-md w-full">
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground/40 group-focus-within:text-maroon transition-colors" />
+            <section className="pt-8 sm:pt-10 pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
+                <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between mb-5">
+                    <h1 className="text-3xl sm:text-4xl font-serif font-bold text-foreground">{t.explore_title}</h1>
+                    <label className="relative block w-full md:max-w-md">
+                        <span className="sr-only">{t.explore_search_placeholder}</span>
+                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground/40" />
                         <input
-                            type="text"
+                            type="search"
                             placeholder={t.explore_search_placeholder}
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full pl-12 pr-4 py-3 bg-white border border-gold/10 rounded-2xl shadow-sm focus:outline-none focus:ring-2 focus:ring-maroon/20 focus:border-maroon transition-all font-english"
+                            value={query}
+                            onChange={(e) => setQuery(e.target.value)}
+                            className="w-full pl-10 pr-4 py-2.5 bg-white border border-gold/15 rounded-xl focus:outline-none focus:ring-2 focus:ring-maroon/20 focus:border-maroon text-sm"
                         />
-                    </div>
+                    </label>
                 </div>
 
-                {/* Category Scroller */}
-                <div className="relative mb-12">
-                    <div className="flex items-center gap-2 overflow-x-auto pb-4 no-scrollbar -mx-4 px-4 scroll-smooth">
-                        <button onClick={() => setSelectedTag("")} className={chipClass(!selectedTag)}>
-                            {t.cat_all}
-                        </button>
-                        {(categories ?? []).map((category) => (
-                            <button
-                                key={category.id}
-                                onClick={() => setSelectedTag(category.slug)}
-                                className={chipClass(selectedTag === category.slug)}
-                            >
-                                {(t as any)[`cat_${category.slug}`] || category.name}
-                            </button>
-                        ))}
-                        {isFreeTagSelected && (
-                            <button onClick={() => setSelectedTag("")} className={chipClass(true)} aria-label="Clear tag filter">
-                                #{selectedTag} ✕
-                            </button>
-                        )}
-                    </div>
-                    {/* Subtle gradient indicators for scroll */}
-                    <div className="absolute top-0 right-0 h-[calc(100%-1rem)] w-12 bg-gradient-to-l from-background to-transparent pointer-events-none md:hidden" />
-                    <div className="absolute top-0 left-0 h-[calc(100%-1rem)] w-12 bg-gradient-to-r from-background to-transparent pointer-events-none md:hidden" />
-                </div>
-
-                <div className="flex items-center justify-between mb-8">
-                    <div className="text-sm font-english text-foreground/40 font-bold uppercase tracking-widest">
-                        {filteredPoems.length} {t.explore_results_found}
-                    </div>
-                    <button className="flex items-center gap-2 text-sm font-english font-bold text-maroon uppercase tracking-widest hover:underline decoration-2 underline-offset-4">
-                        <SlidersHorizontal className="w-4 h-4" />
-                        {t.explore_filter_btn}
+                {/* Filter tabs (plain text; categories are filters, not shown on rows) */}
+                <nav aria-label="Filter by category" className="-mx-4 px-4 sm:mx-0 sm:px-0 flex gap-2 sm:gap-5 overflow-x-auto no-scrollbar border-gold/15 sm:border-b">
+                    <button type="button" onClick={() => changeTag("")} className={tabClass(!tag)} aria-pressed={!tag}>
+                        {t.cat_all}
                     </button>
+                    {(categories ?? []).map((c) => (
+                        <button
+                            key={c.id}
+                            type="button"
+                            onClick={() => changeTag(c.slug)}
+                            className={`${tabClass(tag === c.slug)} ${fontClass}`}
+                            aria-pressed={tag === c.slug}
+                        >
+                            {(t as any)[`cat_${c.slug}`] || c.name}
+                        </button>
+                    ))}
+                    {isFreeTagSelected && (
+                        <button type="button" onClick={() => changeTag("")} className={tabClass(true)} aria-label={t.explore_clear_tag}>
+                            #{tag} ✕
+                        </button>
+                    )}
+                </nav>
+
+                <div ref={listTopRef} className="flex items-center justify-between mt-4 mb-1 text-xs scroll-mt-24">
+                    <span className="text-foreground/50" data-testid="explore-count">
+                        {isLoading ? "" : `${total} ${t.explore_poems_count}`}
+                    </span>
+                    <label className="flex items-center gap-1.5 text-foreground/70">
+                        <span>{t.explore_sort_label}:</span>
+                        <select
+                            value={sort}
+                            onChange={(e) => changeSort(e.target.value as ExploreSort)}
+                            className="bg-transparent font-semibold text-foreground focus:outline-none cursor-pointer"
+                        >
+                            <option value="new">{t.explore_sort_new}</option>
+                            <option value="liked">{t.explore_sort_liked}</option>
+                            <option value="title">{t.explore_sort_title}</option>
+                        </select>
+                    </label>
                 </div>
 
-                {/* Results Grid */}
                 {isLoading ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-20">
-                        {[1, 2, 3, 4, 5, 6].map(i => (
-                            <div key={i} className="h-80 rounded-3xl bg-gold/5 animate-pulse border border-gold/10" />
-                        ))}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 lg:gap-x-10" aria-busy="true">
+                        {Array.from({ length: 8 }).map((_, i) => <SkeletonRow key={i} />)}
                     </div>
-                ) : error ? (
-                    <div className="col-span-full py-20 text-center bg-red-50 rounded-3xl border border-red-100">
-                        <div className="text-red-500 mb-4 inline-block p-4 rounded-full bg-red-100">
-                            <Search className="w-12 h-12" />
-                        </div>
-                        <h3 className="text-xl font-serif font-bold text-foreground">Failed to load poems</h3>
-                        <p className="text-foreground/60 font-english mt-1">Please try refreshing the page.</p>
+                ) : isError && !data ? (
+                    <ErrorLine message={t.explore_load_error} retry={t.explore_retry} onRetry={() => refetch()} detail={(error as Error)?.message} />
+                ) : poems.length === 0 ? (
+                    <div className="py-20 text-center">
+                        <h3 className="text-xl font-serif font-bold text-foreground">{t.explore_no_results_title}</h3>
+                        <p className="text-foreground/60 font-english mt-1">{t.explore_no_results_desc}</p>
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-20 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                        {filteredPoems.map((poem) => (
-                            <PoemCard key={poem.id} poem={poem} />
-                        ))}
-                        {filteredPoems.length === 0 && (
-                            <div className="col-span-full py-20 text-center">
-                                <div className="text-gold mb-4 inline-block p-4 rounded-full bg-gold/5">
-                                    <Search className="w-12 h-12" />
-                                </div>
-                                <h3 className="text-xl font-serif font-bold text-foreground">{t.explore_no_results_title}</h3>
-                                <p className="text-foreground/60 font-english mt-1">{t.explore_no_results_desc}</p>
-                            </div>
-                        )}
-                    </div>
+                    <>
+                        <div className="grid grid-cols-1 lg:grid-cols-2 lg:gap-x-10" data-testid="explore-list">
+                            {poems.map((poem) => (
+                                <PoemRow key={poem.id} poem={poem} onTagClick={changeTag} />
+                            ))}
+                            {isFetchingNextPage && (<><SkeletonRow /><SkeletonRow /></>)}
+                        </div>
+
+                        <div ref={sentinelRef} data-testid="explore-sentinel" className="h-px" />
+
+                        <div className="py-6 text-center text-xs text-foreground/50" aria-live="polite">
+                            {isFetchingNextPage ? (
+                                <span className="inline-flex items-center gap-2">
+                                    <Loader2 className="w-3.5 h-3.5 animate-spin text-maroon" /> {t.explore_loading_more}
+                                </span>
+                            ) : isFetchNextPageError ? (
+                                <ErrorLine message={t.explore_load_error} retry={t.explore_retry} onRetry={() => fetchNextPage()} />
+                            ) : !hasNextPage ? (
+                                <span data-testid="explore-end">
+                                    {t.explore_end.replace("{n}", String(total))}
+                                    {pagesLoaded > 1 && (
+                                        <>
+                                            {" · "}
+                                            <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="text-maroon hover:underline">
+                                                {t.explore_back_to_top} ↑
+                                            </button>
+                                        </>
+                                    )}
+                                </span>
+                            ) : null}
+                        </div>
+                    </>
                 )}
             </section>
 
+            {showTop && pagesLoaded > 0 && (
+                <button
+                    type="button"
+                    onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                    aria-label={t.explore_back_to_top}
+                    className="fixed bottom-5 right-5 z-40 w-11 h-11 rounded-full bg-white border border-gold/20 shadow-md flex items-center justify-center text-foreground/70 hover:text-maroon"
+                >
+                    <ArrowUp className="w-5 h-5" />
+                </button>
+            )}
+
             <Footer />
         </main>
+    );
+}
+
+function SkeletonRow() {
+    return (
+        <div className="border-b border-gold/10 py-3 animate-pulse" data-testid="skeleton-row">
+            <div className="flex justify-between"><div className="h-3.5 w-32 rounded bg-gold/10" /><div className="h-3 w-20 rounded bg-gold/10" /></div>
+            <div className="mt-2 h-3 w-3/4 rounded bg-gold/10" />
+            <div className="mt-2 flex justify-between"><div className="h-2.5 w-24 rounded bg-gold/10" /><div className="h-2.5 w-16 rounded bg-gold/10" /></div>
+        </div>
+    );
+}
+
+function ErrorLine({ message, retry, onRetry, detail }: { message: string; retry: string; onRetry: () => void; detail?: string }) {
+    return (
+        <div role="alert" className="py-10 text-center text-sm text-foreground/70">
+            {message}
+            {detail ? <span className="sr-only"> ({detail})</span> : null}
+            {" · "}
+            <button type="button" onClick={onRetry} className="font-semibold text-maroon hover:underline">{retry}</button>
+        </div>
     );
 }

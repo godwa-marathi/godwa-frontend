@@ -71,6 +71,17 @@ export interface TranslationDictionary {
     explore_filter_btn: string;
     explore_no_results_title: string;
     explore_no_results_desc: string;
+    explore_poems_count: string;
+    explore_sort_label: string;
+    explore_sort_new: string;
+    explore_sort_liked: string;
+    explore_sort_title: string;
+    explore_loading_more: string;
+    explore_end: string; // "{n}" is replaced with the total
+    explore_back_to_top: string;
+    explore_load_error: string;
+    explore_retry: string;
+    explore_clear_tag: string;
 
     // Categories
     cat_all: string;
@@ -238,11 +249,22 @@ export const translations: Record<Language, TranslationDictionary> = {
 
         explore_title: "Explore Poetry",
         explore_subtitle: "Discover the vast landscape of Marathi verse on Godwa Space",
-        explore_search_placeholder: "Search by title or poet...",
+        explore_search_placeholder: "Search title, poet, a line or a tag",
         explore_results_found: "Results Found",
         explore_filter_btn: "Filter",
         explore_no_results_title: "No poems found",
         explore_no_results_desc: "Try adjusting your filters or search query",
+        explore_poems_count: "poems",
+        explore_sort_label: "Sort",
+        explore_sort_new: "Newest first",
+        explore_sort_liked: "Most liked",
+        explore_sort_title: "A–Z",
+        explore_loading_more: "Loading more poems…",
+        explore_end: "All {n} poems shown",
+        explore_back_to_top: "Back to top",
+        explore_load_error: "Poems didn't load",
+        explore_retry: "Try again",
+        explore_clear_tag: "Clear tag filter",
 
         cat_all: "All",
         cat_romantic: "Romantic",
@@ -404,11 +426,22 @@ export const translations: Record<Language, TranslationDictionary> = {
 
         explore_title: "कविता शोधा",
         explore_subtitle: "Godwa Space वर मराठी कवितेचे विशाल विश्व धुंडाळा",
-        explore_search_placeholder: "शीर्षक किंवा कवीद्वारे शोधा...",
+        explore_search_placeholder: "शीर्षक, कवी, एखादी ओळ किंवा टॅग शोधा",
         explore_results_found: "निकाल सापडले",
         explore_filter_btn: "फिल्टर",
         explore_no_results_title: "कोणत्याही कविता सापडल्या नाहीत",
         explore_no_results_desc: "तुमचे फिल्टर किंवा शोध संज्ञा बदलून पहा",
+        explore_poems_count: "कविता",
+        explore_sort_label: "क्रम",
+        explore_sort_new: "नवीन आधी",
+        explore_sort_liked: "सर्वाधिक आवडलेल्या",
+        explore_sort_title: "अ–ज्ञ",
+        explore_loading_more: "आणखी कविता येत आहेत…",
+        explore_end: "सर्व {n} कविता दाखवल्या",
+        explore_back_to_top: "वर जा",
+        explore_load_error: "कविता लोड झाल्या नाहीत",
+        explore_retry: "पुन्हा प्रयत्न करा",
+        explore_clear_tag: "टॅग फिल्टर काढा",
 
         cat_all: "सर्व",
         cat_romantic: "शृंगारिक",
