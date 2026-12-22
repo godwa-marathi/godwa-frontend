@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/lib/AuthContext";
 import { PoemOut, PoetOut, PoetMiniOut, TagWithCount } from "@/lib/types";
 import { TagInput } from "@/components/TagInput";
+import { formatApiDateTime } from "@/lib/formatDate";
 
 export interface ChangelogEntry {
     id: number;
@@ -236,7 +237,7 @@ function ChangelogPanel({ poemId }: { poemId: number }) {
                     <div className="flex flex-wrap items-center gap-2 text-xs text-foreground/50 font-english">
                         <strong className="text-maroon">{ACTION_LABELS[entry.action] ?? entry.action}</strong>
                         <span>by {entry.admin?.name ?? "unknown"}</span>
-                        {entry.created_at && <time dateTime={entry.created_at}>{new Date(entry.created_at).toLocaleString()}</time>}
+                        {entry.created_at && <time dateTime={entry.created_at}>{formatApiDateTime(entry.created_at) ?? entry.created_at}</time>}
                     </div>
                     <ul className="mt-2 space-y-1">
                         {Object.entries(entry.changes).map(([field, change]) => (
