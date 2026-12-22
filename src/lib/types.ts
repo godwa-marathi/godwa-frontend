@@ -145,6 +145,30 @@ export interface TagWithCount extends TagOut {
     poem_count: number;
 }
 
+/** One compact row from GET /api/poems/explore. */
+export interface ExplorePoem {
+    id: number;
+    url_slug?: string | null;
+    title: string;
+    title_roman?: string | null;
+    first_line?: string | null;
+    first_line_roman?: string | null;
+    poet?: { id: number; name: string; name_roman?: string | null } | null;
+    tags: { name: string; slug: string }[]; // non-category tags, at most 3
+    tag_count: number;
+    like_count: number;
+    view_count: number | null; // null until analytics exists
+}
+
+export interface ExplorePage {
+    items: ExplorePoem[];
+    total: number;
+    page: number;
+    page_size: number;
+}
+
+export type ExploreSort = "new" | "liked" | "title";
+
 /** Lightweight poem card from GET /api/poems/random */
 export interface PoemSuggestion {
     id: number;
