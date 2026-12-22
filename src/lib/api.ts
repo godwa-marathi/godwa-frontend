@@ -2,6 +2,7 @@ import Cookies from 'js-cookie';
 
 const RAW_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://iampratham29-godwa-backend.hf.space';
 const BASE_URL = RAW_BASE_URL.endsWith('/') ? RAW_BASE_URL.slice(0, -1) : RAW_BASE_URL;
+export const API_BASE_URL = BASE_URL;
 
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
     const token = Cookies.get('godwa_access_token');

@@ -239,6 +239,7 @@ export function AdminSubmissions() {
                 </div>
 
                 <nav aria-label="Admin sections" className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-english text-foreground/50">
+                    <Link href="/admin/analytics" className="hover:text-maroon">Analytics</Link>
                     <Link href="/admin/words" className="hover:text-maroon">Words</Link>
                     <Link href="/admin/suggestions" className="hover:text-maroon">Suggestions</Link>
                     <Link href="/admin/tags" className="hover:text-maroon">Tags &amp; categories</Link>

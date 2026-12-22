@@ -91,8 +91,8 @@ describe("PoemRow", () => {
     });
 
     it("hides views until they exist and never shows a category", () => {
-        render(<LanguageProvider><PoemRow poem={poem(2, { like_count: 3 })} /></LanguageProvider>);
-        expect(screen.getByTestId("poem-row-stats").textContent).toBe("♥ 3");
+        render(<LanguageProvider><PoemRow poem={poem(2, { like_count: 3 })} /><PoemRow poem={poem(4, { like_count: 1, view_count: 0 })} /></LanguageProvider>);
+        expect(screen.getAllByTestId("poem-row-stats").map((e) => e.textContent)).toEqual(["♥ 3", "♥ 1"]);
         expect(screen.queryByText(/◎/)).toBeNull();
     });
 
@@ -180,6 +180,9 @@ describe("Explore page", () => {
 
         await user.selectOptions(screen.getByRole("combobox"), "liked");
         await waitFor(() => expect(exploreCalls().at(-1)?.get("sort")).toBe("liked"));
+        await user.selectOptions(screen.getByRole("combobox"), "सर्वाधिक वाचलेल्या"); // Most read
+        await waitFor(() => expect(exploreCalls().at(-1)?.get("sort")).toBe("views"));
+        expect(window.location.search).toContain("sort=views");
 
         await user.type(screen.getByRole("searchbox"), "पाऊस");
         await waitFor(() => expect(exploreCalls().at(-1)?.get("q")).toBe("पाऊस"));

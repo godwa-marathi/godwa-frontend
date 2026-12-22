@@ -12,7 +12,9 @@ import { PoemSuggestions } from "@/components/PoemSuggestions";
 import { PoemFooter } from "@/components/PoemFooter";
 import { AdminPoemTools } from "@/components/admin/AdminPoemTools";
 import { LikeButton } from "@/components/LikeButton";
-import { Loader2, AlertCircle, ArrowLeft, User } from "lucide-react";
+import { Loader2, AlertCircle, ArrowLeft, User, Eye } from "lucide-react";
+import { usePoemViewBeacon } from "@/components/ViewTracking";
+import { compactNumber } from "@/lib/format";
 import Link from "next/link";
 import { useLanguage } from "@/lib/LanguageContext";
 
@@ -36,6 +38,9 @@ export function PoemClientView() {
         queryFn: () => api.get<PoetOut>(`/api/poets/${poem?.poet_id}`),
         enabled: !!poem?.poet_id,
     });
+
+    // Anonymous view beacon (after 3 s visible); returns the fresh count from the API.
+    const liveViews = usePoemViewBeacon(poem?.id, poem?.status === "approved");
 
     if (isLoading) {
         return (
@@ -66,6 +71,7 @@ export function PoemClientView() {
         );
     }
 
+    const viewCount = liveViews ?? poem.view_count ?? 0;
     const displayTitle = language === 'roman' ? (poem.title_roman || poem.title) : poem.title;
     const displayPoetName = language === 'roman' ? (poem.poet?.name_roman || poem.poet?.name || t.poem_traditional) : (poem.poet?.name || t.poem_traditional);
 
@@ -158,6 +164,16 @@ export function PoemClientView() {
                                 </div>
                                 <div className="h-4 w-px bg-gold/25 hidden lg:block" />
                                 <LikeButton poemId={poem.id} initialLikeCount={poem.like_count} initialIsLiked={poem.is_liked} size="md" />
+                                {viewCount > 0 && (
+                                    <span
+                                        data-testid="poem-view-count"
+                                        title={`${viewCount} ${t.poem_views}`}
+                                        className="inline-flex items-center gap-1 text-sm text-foreground/55 font-english"
+                                    >
+                                        <Eye className="w-4 h-4" aria-hidden="true" />
+                                        {compactNumber(viewCount)} <span className={language === "roman" ? "" : "font-marathi"}>{t.poem_views}</span>
+                                    </span>
+                                )}
                             </div>
                         </div>
 
