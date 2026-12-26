@@ -14,6 +14,7 @@ import Sanscript from "@indic-transliteration/sanscript";
 import { transliterateMarathi } from "@/lib/transliteration";
 import { AdminGuard } from "@/components/AdminGuard";
 import { QuickApproveButton } from "@/components/admin/QuickApproveButton";
+import { PoemViewsPanel } from "@/components/admin/AdminAnalytics";
 
 interface Props {
     params: Promise<{
@@ -326,6 +327,7 @@ function SubmissionDetail({ params }: Props) {
                             <h1 className="text-3xl md:text-4xl font-serif font-bold text-foreground">
                                 {language === "devanagari" ? (poem.title || poem.title_roman) : (poem.title_roman || poem.title)}
                             </h1>
+                            {poem.status === "approved" && <PoemViewsPanel poemId={poem.id} />}
                             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-2 text-foreground/60 font-english">
                                 <div className="flex items-center gap-2">
                                     <User className="w-4 h-4" />

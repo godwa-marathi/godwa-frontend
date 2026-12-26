@@ -4,13 +4,9 @@ import React from "react";
 import Link from "next/link";
 import { ExplorePoem } from "@/lib/types";
 import { useLanguage } from "@/lib/LanguageContext";
+import { compactNumber } from "@/lib/format";
 
-/** 1234 -> "1.2k". Keeps the likes/views group short. */
-export function compactNumber(n: number): string {
-    if (n < 1000) return String(n);
-    if (n < 1_000_000) return `${(n / 1000).toFixed(n < 10_000 ? 1 : 0).replace(/\.0$/, "")}k`;
-    return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
-}
+export { compactNumber };
 
 interface Props {
     poem: ExplorePoem;
@@ -78,7 +74,7 @@ export function PoemRow({ poem, onTagClick }: Props) {
                 </div>
                 <span data-testid="poem-row-stats" className="shrink-0 whitespace-nowrap font-english text-foreground/60">
                     <span aria-label={`${poem.like_count} likes`}>♥ {compactNumber(poem.like_count)}</span>
-                    {typeof poem.view_count === "number" && (
+                    {typeof poem.view_count === "number" && poem.view_count > 0 && (
                         <span aria-label={`${poem.view_count} views`}> · ◎ {compactNumber(poem.view_count)}</span>
                     )}
                 </span>

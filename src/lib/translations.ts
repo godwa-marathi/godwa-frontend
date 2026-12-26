@@ -76,6 +76,8 @@ export interface TranslationDictionary {
     explore_sort_new: string;
     explore_sort_liked: string;
     explore_sort_title: string;
+    explore_sort_views: string;
+    poem_views: string;
     explore_loading_more: string;
     explore_end: string; // "{n}" is replaced with the total
     explore_back_to_top: string;
@@ -259,6 +261,8 @@ export const translations: Record<Language, TranslationDictionary> = {
         explore_sort_new: "Newest first",
         explore_sort_liked: "Most liked",
         explore_sort_title: "A–Z",
+        explore_sort_views: "Most read",
+        poem_views: "views",
         explore_loading_more: "Loading more poems…",
         explore_end: "All {n} poems shown",
         explore_back_to_top: "Back to top",
@@ -436,6 +440,8 @@ export const translations: Record<Language, TranslationDictionary> = {
         explore_sort_new: "नवीन आधी",
         explore_sort_liked: "सर्वाधिक आवडलेल्या",
         explore_sort_title: "अ–ज्ञ",
+        explore_sort_views: "सर्वाधिक वाचलेल्या",
+        poem_views: "वाचने",
         explore_loading_more: "आणखी कविता येत आहेत…",
         explore_end: "सर्व {n} कविता दाखवल्या",
         explore_back_to_top: "वर जा",

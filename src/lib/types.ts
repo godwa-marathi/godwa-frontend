@@ -131,6 +131,7 @@ export interface PoemOut extends LinkFields {
     tags?: TagOut[];
     contributed_by?: UserPublic;
     like_count: number;
+    view_count?: number; // all-time anonymous unique views
     is_liked?: boolean;
 }
 
@@ -167,7 +168,7 @@ export interface ExplorePage {
     page_size: number;
 }
 
-export type ExploreSort = "new" | "liked" | "title";
+export type ExploreSort = "new" | "liked" | "title" | "views";
 
 /** Lightweight poem card from GET /api/poems/random */
 export interface PoemSuggestion {

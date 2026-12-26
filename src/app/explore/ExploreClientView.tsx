@@ -11,7 +11,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 
 export const EXPLORE_PAGE_SIZE = 30;
-const SORTS: ExploreSort[] = ["new", "liked", "title"];
+const SORTS: ExploreSort[] = ["new", "liked", "views", "title"];
 
 function readUrl() {
     if (typeof window === "undefined") return { tag: "", q: "", sort: "new" as ExploreSort };
@@ -181,6 +181,7 @@ export function ExploreClientView() {
                         >
                             <option value="new">{t.explore_sort_new}</option>
                             <option value="liked">{t.explore_sort_liked}</option>
+                            <option value="views">{t.explore_sort_views}</option>
                             <option value="title">{t.explore_sort_title}</option>
                         </select>
                     </label>
