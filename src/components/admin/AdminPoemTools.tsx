@@ -23,6 +23,7 @@ const ACTION_LABELS: Record<string, string> = {
     tokenize: "Tokenized words",
     approve: "Approved",
     quick_approve: "Quick approved",
+    suggestion_accepted: "Reader suggestion accepted",
 };
 
 const show = (v: unknown) =>
@@ -240,7 +241,13 @@ function ChangelogPanel({ poemId }: { poemId: number }) {
                         {entry.created_at && <time dateTime={entry.created_at}>{formatApiDateTime(entry.created_at) ?? entry.created_at}</time>}
                     </div>
                     <ul className="mt-2 space-y-1">
-                        {Object.entries(entry.changes).map(([field, change]) => (
+                        {Object.entries(entry.changes).map(([field, change]) => field === "suggestion" ? (
+                            <li key={field} className="font-english text-foreground/70" data-testid="changelog-suggestion">
+                                Suggested by <strong>{change?.suggested_by ?? "a deleted account"}</strong>
+                                {change?.suggested_at && <> on {formatApiDateTime(change.suggested_at) ?? change.suggested_at}</>}
+                                {" "}(suggestion #{change?.id}), approved by <strong>{entry.admin?.name ?? "unknown"}</strong>
+                            </li>
+                        ) : (
                             <li key={field} className="font-english">
                                 <span className="font-semibold">{field}</span>:{" "}
                                 {change && typeof change === "object" && "old" in change ? (

@@ -8,7 +8,12 @@ import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useLanguage } from "@/lib/LanguageContext";
-import { Loader2, AlertCircle, X } from "lucide-react";
+import { Loader2, AlertCircle, X, Pencil } from "lucide-react";
+import { InlineEdit } from "@/components/suggest/InlineEdit";
+import { sendSuggestion } from "@/lib/suggestionApi";
+
+type MeaningField = "definition_en" | "definition_mr";
+const MAX_MEANING = 300;
 
 interface WordTooltipProps {
     word: string;
@@ -29,6 +34,12 @@ export const WordTooltip: React.FC<WordTooltipProps> = ({
 }) => {
     const { t, language } = useLanguage();
     const [showNotFound, setShowNotFound] = React.useState(false);
+    // Which meaning the reader is editing right now (null = just reading).
+    const [editField, setEditField] = React.useState<MeaningField | null>(null);
+
+    React.useEffect(() => {
+        if (!isOpen) setEditField(null);
+    }, [isOpen]);
 
     // Extract clean word based on script type
     const cleanWord = isRoman
@@ -70,11 +81,78 @@ export const WordTooltip: React.FC<WordTooltipProps> = ({
     // If no word data and no clean word to search, just render text
     if (!data && !isOpen && !cleanWord) return <span>{word}</span>;
 
+    // Readers can suggest meanings for Devanagari words (spelling fixes are made on the poem line itself).
+    const canSuggest = !isRoman && cleanWord.length > 0 && wordData?.script_detected !== "roman";
+
+    const sendMeaning = (field: MeaningField) => (value: string) =>
+        sendSuggestion({
+            target: "word",
+            field,
+            new_value: value,
+            word_id: typeof wordData?.id === "number" ? wordData.id : undefined,
+            word_text: cleanWord,
+        });
+
+    const editBox = (field: MeaningField, initial: string) => (
+        <InlineEdit
+            key={field}
+            initial={initial}
+            maxLength={MAX_MEANING}
+            placeholder={t.suggest_meaning_placeholder}
+            onSend={sendMeaning(field)}
+            onCancel={() => setEditField(null)}
+            onDone={() => setEditField(null)}
+        />
+    );
+
+    const pencil = (field: MeaningField) => canSuggest && (
+        <button
+            type="button"
+            aria-label={t.suggest_cta}
+            title={t.suggest_cta}
+            data-testid={`suggest-${field}`}
+            onClick={(e) => { e.stopPropagation(); setEditField(field); }}
+            className="p-1 -m-1 rounded text-maroon/50 hover:text-maroon hover:bg-maroon/5 cursor-pointer"
+        >
+            <Pencil className="w-3 h-3" aria-hidden="true" />
+        </button>
+    );
+
+    /** "Do you know the meaning? Please contribute." as a button that opens the editor. */
+    const contribute = () => {
+        if (!canSuggest) {
+            return <span data-testid="word-contribute" className="block mt-1 text-maroon/80">{t.word_no_meaning_contribute}</span>;
+        }
+        if (editField) {
+            return (
+                <div className="mt-2 text-left" data-testid="contribute-editor">
+                    <div className="flex gap-2 mb-1.5" role="group">
+                        {(["definition_en", "definition_mr"] as MeaningField[]).map((f) => (
+                            <button key={f} type="button" aria-pressed={editField === f} onClick={() => setEditField(f)}
+                                className={`text-xs px-2.5 py-1 rounded-full border ${editField === f ? "bg-maroon text-white border-maroon" : "border-maroon/30 text-maroon"}`}>
+                                {f === "definition_en" ? "English" : "मराठी"}
+                            </button>
+                        ))}
+                    </div>
+                    {editBox(editField, "")}
+                </div>
+            );
+        }
+        return (
+            <button type="button" data-testid="word-contribute" onClick={(e) => { e.stopPropagation(); setEditField("definition_en"); }}
+                className="mt-1 inline-flex items-center gap-1.5 text-maroon font-medium hover:underline cursor-pointer text-left">
+                <Pencil className="w-3 h-3 shrink-0" aria-hidden="true" />
+                {t.word_no_meaning_contribute}
+            </button>
+        );
+    };
+
     return (
         <Tooltip.Provider delayDuration={0}>
             <Tooltip.Root open={isOpen} onOpenChange={(newOpen) => {
-                // Prevent automatic hover behavior - only allow manual control for closing
-                if (!newOpen) {
+                // Prevent automatic hover behavior - only allow manual control for closing.
+                // While the reader is typing a suggestion, the card must not vanish under them.
+                if (!newOpen && !editField) {
                     onOpenChange(false);
                 }
             }}>
@@ -99,6 +177,9 @@ export const WordTooltip: React.FC<WordTooltipProps> = ({
                 </Tooltip.Trigger>
                 <Tooltip.Portal>
                     <Tooltip.Content
+                        // Without a label Radix renders the whole card a second time (hidden, for screen
+                        // readers), which would duplicate the editor and steal its focus.
+                        aria-label={cleanWord || word}
                         className="z-50 select-none animate-in fade-in zoom-in-95 duration-200"
                         sideOffset={5}
                     >
@@ -168,27 +249,40 @@ export const WordTooltip: React.FC<WordTooltipProps> = ({
                                         return (
                                             <div className="space-y-3">
                                                 {!marathiDefinition && !englishDefinition && (
-                                                    <p className={`text-sm text-foreground/60 leading-relaxed ${language === "devanagari" ? "font-marathi" : "font-english"}`}>
+                                                    <div className={`text-sm text-foreground/60 leading-relaxed ${language === "devanagari" ? "font-marathi" : "font-english"}`}>
                                                         {t.word_no_meaning_body}
-                                                        {/* The contribute form arrives with the suggestions task; text only for now. */}
-                                                        <span data-testid="word-contribute" className="block mt-1 text-maroon/80">{t.word_no_meaning_contribute}</span>
-                                                    </p>
+                                                        {contribute()}
+                                                    </div>
                                                 )}
                                                 {marathiDefinition && (
                                                     <div className="bg-gold/5 p-2 rounded-lg border border-gold/10">
-                                                        <div className="text-[9px] uppercase tracking-wider text-gold font-bold mb-1">MARATHI</div>
-                                                        <p className="text-sm font-marathi text-foreground leading-relaxed font-medium">
-                                                            {marathiDefinition}
-                                                        </p>
+                                                        <div className="flex items-center justify-between mb-1">
+                                                            <div className="text-[9px] uppercase tracking-wider text-gold font-bold">MARATHI</div>
+                                                            {editField !== "definition_mr" && pencil("definition_mr")}
+                                                        </div>
+                                                        {editField === "definition_mr" ? (
+                                                            editBox("definition_mr", wordData.definition_mr ?? marathiDefinition)
+                                                        ) : (
+                                                            <p className="text-sm font-marathi text-foreground leading-relaxed font-medium">
+                                                                {marathiDefinition}
+                                                            </p>
+                                                        )}
                                                     </div>
                                                 )}
 
                                                 {englishDefinition && (
                                                     <div>
-                                                        <div className="text-[9px] uppercase tracking-wider text-foreground/30 font-bold mb-0.5">ENGLISH</div>
-                                                        <p className="text-sm font-english text-foreground leading-relaxed">
-                                                            {englishDefinition}
-                                                        </p>
+                                                        <div className="flex items-center justify-between mb-0.5">
+                                                            <div className="text-[9px] uppercase tracking-wider text-foreground/30 font-bold">ENGLISH</div>
+                                                            {editField !== "definition_en" && pencil("definition_en")}
+                                                        </div>
+                                                        {editField === "definition_en" ? (
+                                                            editBox("definition_en", wordData.definition_en ?? englishDefinition)
+                                                        ) : (
+                                                            <p className="text-sm font-english text-foreground leading-relaxed">
+                                                                {englishDefinition}
+                                                            </p>
+                                                        )}
                                                     </div>
                                                 )}
                                             </div>
@@ -236,9 +330,9 @@ export const WordTooltip: React.FC<WordTooltipProps> = ({
                                     <span className="text-xs text-foreground/50 mt-1 max-w-[240px]">
                                         {t.word_no_meaning_body}
                                     </span>
-                                    <span data-testid="word-contribute" className="text-xs text-maroon/80 mt-1 max-w-[240px]">
-                                        {t.word_no_meaning_contribute}
-                                    </span>
+                                    <div className="text-xs mt-1 w-full max-w-[300px]">
+                                        {contribute()}
+                                    </div>
                                 </div>
                             )}
                             <Tooltip.Arrow className="fill-white border-gold/20" />

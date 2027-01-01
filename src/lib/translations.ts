@@ -127,6 +127,16 @@ export interface TranslationDictionary {
     word_no_meaning_title: string;
     word_no_meaning_body: string;
     word_no_meaning_contribute: string;
+    suggest_cta: string;
+    suggest_send: string;
+    suggest_cancel: string;
+    suggest_thanks: string;
+    suggest_sign_in: string;
+    suggest_meaning_placeholder: string;
+    suggest_mode_hint: string;
+    suggest_mode_off: string;
+    suggest_edit_line: string;
+    suggest_also_improved: string;
     submit_label_body: string;
     submit_btn_scan: string;
     submit_ph_body: string;
@@ -310,6 +320,16 @@ export const translations: Record<Language, TranslationDictionary> = {
         word_no_meaning_title: "Meaning not available yet",
         word_no_meaning_body: "We don't have a meaning for this word in our database yet.",
         word_no_meaning_contribute: "Do you know the meaning? Please contribute.",
+        suggest_cta: "Suggest a correction",
+        suggest_send: "Send",
+        suggest_cancel: "Cancel",
+        suggest_thanks: "Thank you! Sent for review.",
+        suggest_sign_in: "Sign in with Google to send your edit. Your text is kept.",
+        suggest_meaning_placeholder: "Write the meaning…",
+        suggest_mode_hint: "Tap ✎ next to the title or a line to fix it.",
+        suggest_mode_off: "Done",
+        suggest_edit_line: "Fix this line",
+        suggest_also_improved: "Also improved by",
         submit_label_body: "Poem Body (Marathi)",
         submit_btn_scan: "Scan Manuscript",
         submit_ph_body: "Paste or type poem in Devanagari...",
@@ -490,6 +510,16 @@ export const translations: Record<Language, TranslationDictionary> = {
         word_no_meaning_title: "अर्थ अद्याप उपलब्ध नाही",
         word_no_meaning_body: "या शब्दाचा अर्थ आमच्या डेटाबेसमध्ये अद्याप उपलब्ध नाही.",
         word_no_meaning_contribute: "तुम्हाला याचा अर्थ माहीत आहे का? कृपया योगदान द्या.",
+        suggest_cta: "सुधारणा सुचवा",
+        suggest_send: "पाठवा",
+        suggest_cancel: "रद्द करा",
+        suggest_thanks: "धन्यवाद! तपासणीसाठी पाठवले.",
+        suggest_sign_in: "तुमचे बदल पाठवण्यासाठी Google ने साइन इन करा. तुमचा मजकूर जपून ठेवला आहे.",
+        suggest_meaning_placeholder: "अर्थ लिहा…",
+        suggest_mode_hint: "शीर्षक किंवा ओळीशेजारील ✎ वर टॅप करून ती दुरुस्त करा.",
+        suggest_mode_off: "पूर्ण",
+        suggest_edit_line: "ही ओळ दुरुस्त करा",
+        suggest_also_improved: "सुधारणा केल्याबद्दल आभार",
         submit_label_body: "कवितेचा मजकूर (मराठी)",
         submit_btn_scan: "हस्तलिखित स्कॅन करा",
         submit_ph_body: "देवनागरीमध्ये कविता पेस्ट किंवा टाइप करा...",
