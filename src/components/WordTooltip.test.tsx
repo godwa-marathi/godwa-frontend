@@ -86,6 +86,17 @@ describe("WordTooltip suggestions", () => {
         expect(sendSuggestion.mock.calls[0][0]).toMatchObject({ field: "definition_en", new_value: "water", word_id: 3 });
     });
 
+    it("sends the poem being read, so the poem gets the credit and the log entry", async () => {
+        const user = userEvent.setup();
+        const data = { id: 7, devnagri: "अज्ञात", definition_en: null, definition_mr: null } as unknown as WordOut;
+        wrap(<WordTooltip word="अज्ञात" data={data} poemId={103} isOpen onOpenChange={() => {}} />);
+        await user.click(screen.getAllByTestId("word-contribute")[0]);
+        await user.type(screen.getByRole("textbox"), "unknown");
+        await user.click(screen.getByRole("button", { name: SEND }));
+        await waitFor(() => expect(sendSuggestion).toHaveBeenCalled());
+        expect(sendSuggestion.mock.calls[0][0]).toMatchObject({ target: "word", word_id: 7, poem_id: 103 });
+    });
+
     it("stays plain text for Roman-script words (no editing)", () => {
         const data = { id: 1, devnagri: "x", definition_en: null, definition_mr: null } as unknown as WordOut;
         wrap(<WordTooltip word="godwa" isRoman data={data} isOpen onOpenChange={() => {}} />);

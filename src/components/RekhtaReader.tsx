@@ -246,6 +246,7 @@ export const RekhtaReader: React.FC<RekhtaReaderProps> = ({ poem, suggestMode = 
                                                         <React.Fragment key={wordIdx}>
                                                             <WordTooltip 
                                                                 word={word}
+                                                                poemId={poem.id}
                                                                 isOpen={activeWordId === wordId}
                                                                 onOpenChange={(open) => setActiveWordId(open ? wordId : null)}
                                                                 className={idx === 0 && wordIdx === 0 ? "tour-step-word" : ""}

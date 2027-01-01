@@ -74,6 +74,29 @@ describe("AdminPoemTools", () => {
         expect(screen.getByText(/Godwa Admin/)).toBeTruthy();
     });
 
+    it("shows an accepted word-meaning suggestion with who suggested and who approved", async () => {
+        auth.user = { id: 1, is_admin: true };
+        apiGet.mockImplementation((url: string) => url.includes("/changelog")
+            ? Promise.resolve([{
+                id: 2, action: "suggestion_accepted", created_at: "2027-01-01T16:52:20", admin: { id: 1, name: "Prathmesh" },
+                changes: {
+                    word: { devnagri: "नित्यकर्म", field: "definition_mr", old: null, new: "रोज करावयाची कामे" },
+                    suggestion: { id: 1, suggested_by: "Godwa Space", suggested_by_id: 51, suggested_at: "2027-01-01T16:51:11" },
+                },
+            }])
+            : Promise.resolve([]));
+        const user = userEvent.setup();
+        wrap(<AdminPoemTools poem={poem} poet={poet} />);
+        await user.click(screen.getByRole("button", { name: /changelog/i }));
+        await waitFor(() => expect(screen.getByText("Reader suggestion accepted")).toBeTruthy());
+        const word = screen.getByTestId("changelog-word").textContent ?? "";
+        expect(word).toContain("Meaning of नित्यकर्म (Marathi)");
+        expect(word).toContain("रोज करावयाची कामे");
+        const who = screen.getByTestId("changelog-suggestion").textContent ?? "";
+        expect(who).toContain("Suggested by Godwa Space");
+        expect(who).toContain("approved by Prathmesh");
+    });
+
     it("saves only the changed fields", async () => {
         auth.user = { id: 1, is_admin: true };
         const user = userEvent.setup();

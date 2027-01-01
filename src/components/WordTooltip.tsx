@@ -22,6 +22,8 @@ interface WordTooltipProps {
     isOpen: boolean;
     onOpenChange: (open: boolean) => void;
     className?: string;
+    /** The poem this word appears in, sent with a suggested meaning. */
+    poemId?: number;
 }
 
 export const WordTooltip: React.FC<WordTooltipProps> = ({ 
@@ -30,7 +32,8 @@ export const WordTooltip: React.FC<WordTooltipProps> = ({
     isRoman = false,
     isOpen,
     onOpenChange,
-    className
+    className,
+    poemId,
 }) => {
     const { t, language } = useLanguage();
     const [showNotFound, setShowNotFound] = React.useState(false);
@@ -91,6 +94,8 @@ export const WordTooltip: React.FC<WordTooltipProps> = ({
             new_value: value,
             word_id: typeof wordData?.id === "number" ? wordData.id : undefined,
             word_text: cleanWord,
+            // The poem being read: an accepted meaning shows in its changelog and credits the reader.
+            ...(poemId ? { poem_id: poemId } : {}),
         });
 
     const editBox = (field: MeaningField, initial: string) => (
