@@ -130,6 +130,7 @@ export interface PoemOut extends LinkFields {
     words: WordOut[];
     tags?: TagOut[];
     contributed_by?: UserPublic;
+    contributors?: UserPublic[]; // readers whose suggested edits were accepted
     like_count: number;
     view_count?: number; // all-time anonymous unique views
     is_liked?: boolean;

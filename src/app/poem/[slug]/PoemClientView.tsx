@@ -12,7 +12,9 @@ import { PoemSuggestions } from "@/components/PoemSuggestions";
 import { PoemFooter } from "@/components/PoemFooter";
 import { AdminPoemTools } from "@/components/admin/AdminPoemTools";
 import { LikeButton } from "@/components/LikeButton";
-import { Loader2, AlertCircle, ArrowLeft, User, Eye } from "lucide-react";
+import { Loader2, AlertCircle, ArrowLeft, User, Eye, Pencil } from "lucide-react";
+import { InlineEdit } from "@/components/suggest/InlineEdit";
+import { sendSuggestion } from "@/lib/suggestionApi";
 import { usePoemViewBeacon } from "@/components/ViewTracking";
 import { compactNumber } from "@/lib/format";
 import Link from "next/link";
@@ -21,6 +23,8 @@ import { useLanguage } from "@/lib/LanguageContext";
 export function PoemClientView() {
     const { slug } = useParams();
     const [isFocused, setIsFocused] = React.useState(false);
+    const [suggestMode, setSuggestMode] = React.useState(false);
+    const [editingTitle, setEditingTitle] = React.useState(false);
     const { t, language } = useLanguage();
 
     const { data: poem, isLoading, error } = useQuery({
@@ -108,7 +112,22 @@ export function PoemClientView() {
                     {/* Left Column: The Poem */}
                     <article className={`${isFocused ? 'w-full max-w-2xl mx-auto' : 'lg:col-span-7 xl:col-span-8'}`}>
                         <div className={`flex flex-col mb-6 ${isFocused ? 'items-center text-center' : 'items-center lg:items-start text-center lg:text-left'}`}>
-                            <h1 className={`text-2xl md:text-3xl lg:text-4xl font-bold text-foreground leading-tight mb-2 ${language === 'roman' ? 'font-english' : 'font-marathi'}`}>
+                            {suggestMode && editingTitle && (
+                                <div className="w-full max-w-xl mb-2 text-left" data-testid="title-editor">
+                                    <InlineEdit
+                                        singleLine
+                                        initial={poem.title}
+                                        maxLength={255}
+                                        onSend={(value) => sendSuggestion({
+                                            target: "poem", field: "title", poem_id: poem.id,
+                                            old_value: poem.title, new_value: value,
+                                        })}
+                                        onCancel={() => setEditingTitle(false)}
+                                        onDone={() => setEditingTitle(false)}
+                                    />
+                                </div>
+                            )}
+                            <h1 className={`${suggestMode && editingTitle ? 'hidden' : ''} text-2xl md:text-3xl lg:text-4xl font-bold text-foreground leading-tight mb-2 ${language === 'roman' ? 'font-english' : 'font-marathi'}`}>
                                 {language === 'roman' ? (
                                     <>
                                         {poem.title_roman || poem.title}
@@ -123,6 +142,18 @@ export function PoemClientView() {
                                             <span className="text-sm font-normal text-foreground/45 font-english ml-3 font-serif">({poem.title_roman})</span>
                                         )}
                                     </>
+                                )}
+                                {suggestMode && !editingTitle && (
+                                    <button
+                                        type="button"
+                                        data-testid="edit-title"
+                                        aria-label={t.suggest_cta}
+                                        title={t.suggest_cta}
+                                        onClick={() => setEditingTitle(true)}
+                                        className="ml-2 align-middle p-1.5 rounded-full text-maroon/60 hover:text-maroon hover:bg-maroon/5"
+                                    >
+                                        <Pencil className="w-4 h-4" aria-hidden="true" />
+                                    </button>
                                 )}
                             </h1>
                             {/* Byline - Restore Link functionality */}
@@ -177,9 +208,28 @@ export function PoemClientView() {
                             </div>
                         </div>
 
+                        {/* Reader corrections: a pencil on the title and every line */}
+                        {poem.status === 'approved' && (
+                            <div className={`mb-4 flex flex-wrap items-center gap-3 ${isFocused ? 'justify-center' : 'justify-center lg:justify-start'}`}>
+                                <button
+                                    type="button"
+                                    data-testid="suggest-toggle"
+                                    aria-pressed={suggestMode}
+                                    onClick={() => { setSuggestMode((m) => !m); setEditingTitle(false); }}
+                                    className={`inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full border transition-colors ${suggestMode ? 'bg-maroon text-white border-maroon' : 'border-maroon/25 text-maroon/80 hover:bg-maroon/5'}`}
+                                >
+                                    <Pencil className="w-3 h-3" aria-hidden="true" />
+                                    {suggestMode ? t.suggest_mode_off : t.suggest_cta}
+                                </button>
+                                {suggestMode && (
+                                    <span className="text-xs text-foreground/55 font-english">{t.suggest_mode_hint}</span>
+                                )}
+                            </div>
+                        )}
+
                         {/* Poem Reader */}
                         <div className="relative w-full">
-                            <RekhtaReader poem={poem} />
+                            <RekhtaReader poem={poem} suggestMode={suggestMode} />
                             <PoemFooter poem={poem} poet={fullPoet} />
                             <AdminPoemTools poem={poem} poet={fullPoet} />
                         </div>
@@ -193,6 +243,21 @@ export function PoemClientView() {
                                     <span className="font-semibold text-foreground/70">
                                         {poem.contributed_by.display_name || poem.contributed_by.name}
                                     </span>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Readers whose suggested corrections were accepted */}
+                        {poem.status === 'approved' && !!poem.contributors?.length && (
+                            <div data-testid="poem-contributors" className={`mt-6 flex flex-col gap-2 text-xs text-foreground/50 font-english ${isFocused ? 'items-center' : 'items-center lg:items-start'}`}>
+                                <span className="uppercase tracking-widest text-[10px] font-bold text-foreground/30">{t.suggest_also_improved}</span>
+                                <div className="flex flex-wrap justify-center lg:justify-start gap-2">
+                                    {poem.contributors.map((c) => (
+                                        <div key={c.id} className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-gold/5 border border-gold/10">
+                                            <UserAvatar user={c} size={18} />
+                                            <span className="font-semibold text-foreground/70">{c.display_name || c.name}</span>
+                                        </div>
+                                    ))}
                                 </div>
                             </div>
                         )}

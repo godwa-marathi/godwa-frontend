@@ -6,13 +6,22 @@ import { splitMarathiText } from "@/lib/utils";
 import { BookOpen, AlignCenter, AlignLeft, AlignJustify, FileText, Languages, Info } from "lucide-react";
 import React from "react";
 import { WordTooltip } from "./WordTooltip";
+import { InlineEdit } from "@/components/suggest/InlineEdit";
+import { sendSuggestion } from "@/lib/suggestionApi";
+import { Pencil } from "lucide-react";
+
+const MAX_LINE = 500;
 
 interface RekhtaReaderProps {
     poem: PoemOut;
+    /** Readers are fixing text: each line shows a pencil that opens an inline editor. */
+    suggestMode?: boolean;
 }
 
-export const RekhtaReader: React.FC<RekhtaReaderProps> = ({ poem }) => {
-    const { language } = useLanguage();
+export const RekhtaReader: React.FC<RekhtaReaderProps> = ({ poem, suggestMode = false }) => {
+    const { language, t } = useLanguage();
+    const [editingRow, setEditingRow] = React.useState<number | null>(null);
+    React.useEffect(() => { if (!suggestMode) setEditingRow(null); }, [suggestMode]);
     const [viewMode, setViewMode] = React.useState<"poem" | "with_meaning" | "meaning">("poem");
     const [alignment, setAlignment] = React.useState<"center" | "left" | "justify">("center");
     const [activeWordId, setActiveWordId] = React.useState<string | null>(null);
@@ -193,10 +202,29 @@ export const RekhtaReader: React.FC<RekhtaReaderProps> = ({ poem }) => {
 
                         const alignmentClass = alignment === "center" ? "justify-center text-center" : "justify-start text-left";
 
+                        // A reader is fixing this line: show the Devanagari text in a box instead.
+                        if (suggestMode && editingRow === idx && row.marathiLine) {
+                            return (
+                                <div key={idx} className="w-full my-1 text-left" data-testid="line-editor">
+                                    <InlineEdit
+                                        singleLine
+                                        initial={row.marathiLine}
+                                        maxLength={MAX_LINE}
+                                        onSend={(value) => sendSuggestion({
+                                            target: "poem", field: "line", poem_id: poem.id,
+                                            line_no: idx, old_value: row.marathiLine, new_value: value,
+                                        })}
+                                        onCancel={() => setEditingRow(null)}
+                                        onDone={() => setEditingRow(null)}
+                                    />
+                                </div>
+                            );
+                        }
+
                         return (
                             <div 
                                 key={idx} 
-                                className={`w-full mb-0.5 flex flex-col ${
+                                className={`relative w-full mb-0.5 flex flex-col ${
                                     alignment === "center" 
                                         ? "items-center" 
                                         : (alignment === "justify" ? "items-stretch" : "items-start px-2 sm:px-4")
@@ -253,6 +281,19 @@ export const RekhtaReader: React.FC<RekhtaReaderProps> = ({ poem }) => {
                                             </div>
                                         )}
                                     </>
+                                )}
+
+                                {suggestMode && viewMode !== "meaning" && row.marathiLine && (
+                                    <button
+                                        type="button"
+                                        aria-label={t.suggest_edit_line}
+                                        title={t.suggest_edit_line}
+                                        data-testid="edit-line"
+                                        onClick={() => setEditingRow(idx)}
+                                        className="absolute right-0 top-1 p-1.5 rounded-full text-maroon/60 hover:text-maroon hover:bg-maroon/5"
+                                    >
+                                        <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                                    </button>
                                 )}
 
                                 {/* Meaning Line (only if in with_meaning or meaning_only mode) */}
