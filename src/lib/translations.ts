@@ -136,7 +136,9 @@ export interface TranslationDictionary {
     suggest_mode_hint: string;
     suggest_mode_off: string;
     suggest_edit_line: string;
-    suggest_also_improved: string;
+    contributors_title: string;
+    contributors_submitted: string;
+    contributors_improved_by: string;
     submit_label_body: string;
     submit_btn_scan: string;
     submit_ph_body: string;
@@ -329,7 +331,9 @@ export const translations: Record<Language, TranslationDictionary> = {
         suggest_mode_hint: "Tap ✎ next to the title or a line to fix it.",
         suggest_mode_off: "Done",
         suggest_edit_line: "Fix this line",
-        suggest_also_improved: "Also improved by",
+        contributors_title: "Contributors",
+        contributors_submitted: "submitted this poem",
+        contributors_improved_by: "improved by",
         submit_label_body: "Poem Body (Marathi)",
         submit_btn_scan: "Scan Manuscript",
         submit_ph_body: "Paste or type poem in Devanagari...",
@@ -519,7 +523,9 @@ export const translations: Record<Language, TranslationDictionary> = {
         suggest_mode_hint: "शीर्षक किंवा ओळीशेजारील ✎ वर टॅप करून ती दुरुस्त करा.",
         suggest_mode_off: "पूर्ण",
         suggest_edit_line: "ही ओळ दुरुस्त करा",
-        suggest_also_improved: "सुधारणा केल्याबद्दल आभार",
+        contributors_title: "योगदानकर्ते",
+        contributors_submitted: "कविता पाठवली",
+        contributors_improved_by: "सुधारणा",
         submit_label_body: "कवितेचा मजकूर (मराठी)",
         submit_btn_scan: "हस्तलिखित स्कॅन करा",
         submit_ph_body: "देवनागरीमध्ये कविता पेस्ट किंवा टाइप करा...",

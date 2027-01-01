@@ -82,7 +82,12 @@ function WordEnrichment({ params }: Props) {
     // Fetch poem with words
     const { data: poemData, isLoading, error } = useQuery({
         queryKey: ["poem", "words", id],
-        queryFn: () => api.get<PoemWithWords>(`/api/poems/${id}`),
+        // Admin endpoint: the public /api/poems/{id} leaves `words` out (null) once a poem is approved,
+        // which used to crash this page for every approved poem.
+        queryFn: async () => {
+            const poem = await api.get<PoemWithWords>(`/api/admin/poems/${id}/words`);
+            return { ...poem, words: poem.words ?? [] };
+        },
     });
 
     // Mutation: Bulk enrich words

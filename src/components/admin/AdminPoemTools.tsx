@@ -241,7 +241,16 @@ function ChangelogPanel({ poemId }: { poemId: number }) {
                         {entry.created_at && <time dateTime={entry.created_at}>{formatApiDateTime(entry.created_at) ?? entry.created_at}</time>}
                     </div>
                     <ul className="mt-2 space-y-1">
-                        {Object.entries(entry.changes).map(([field, change]) => field === "suggestion" ? (
+                        {Object.entries(entry.changes).map(([field, change]) => field === "word" && change?.devnagri ? (
+                            <li key={field} className="font-english" data-testid="changelog-word">
+                                <span className="font-semibold">
+                                    Meaning of <span className="font-marathi">{change.devnagri}</span>
+                                    {" "}({change.field === "definition_mr" ? "Marathi" : "English"})
+                                </span>:{" "}
+                                <span className="text-red-700/80 line-through break-words">{show(change.old)}</span>{" "}
+                                → <span className="text-green-700 break-words font-marathi">{show(change.new)}</span>
+                            </li>
+                        ) : field === "suggestion" ? (
                             <li key={field} className="font-english text-foreground/70" data-testid="changelog-suggestion">
                                 Suggested by <strong>{change?.suggested_by ?? "a deleted account"}</strong>
                                 {change?.suggested_at && <> on {formatApiDateTime(change.suggested_at) ?? change.suggested_at}</>}

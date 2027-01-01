@@ -281,6 +281,11 @@ function SuggestionCard({ s, checked, busy, onToggle, onAccept, onReject }: {
                         ) : <span className="text-foreground/50">(poem removed)</span>}
                         <span className="text-[11px] px-2 py-0.5 rounded-full bg-gold/15 text-foreground/70">{KIND_LABEL[s.kind]} · {fieldLabel(s)}</span>
                         {isWord && !s.word && <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">New word</span>}
+                        {isWord && s.poem && (
+                            <span className="text-xs text-foreground/50" data-testid="from-poem">
+                                in <Link href={`/poem/${s.poem.url_slug ?? s.poem.id}`} className="font-marathi hover:text-maroon hover:underline">{s.poem.title}</Link>
+                            </span>
+                        )}
                         {!pending && (
                             <span className={`text-[11px] px-2 py-0.5 rounded-full ${s.status === "accepted" ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}`}>
                                 {s.status === "accepted" ? "Accepted" : "Rejected"}

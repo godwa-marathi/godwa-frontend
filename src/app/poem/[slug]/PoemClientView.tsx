@@ -5,13 +5,14 @@ import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { PoemOut, PoetOut } from "@/lib/types";
-import { Navbar, UserAvatar } from "@/components/Navbar";
+import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { RekhtaReader } from "@/components/RekhtaReader";
 import { PoemSuggestions } from "@/components/PoemSuggestions";
 import { PoemFooter } from "@/components/PoemFooter";
 import { AdminPoemTools } from "@/components/admin/AdminPoemTools";
 import { LikeButton } from "@/components/LikeButton";
+import { PoemContributors } from "@/components/PoemContributors";
 import { Loader2, AlertCircle, ArrowLeft, User, Eye, Pencil } from "lucide-react";
 import { InlineEdit } from "@/components/suggest/InlineEdit";
 import { sendSuggestion } from "@/lib/suggestionApi";
@@ -234,32 +235,13 @@ export function PoemClientView() {
                             <AdminPoemTools poem={poem} poet={fullPoet} />
                         </div>
 
-                        {/* Contributor Section - shown at the end of the poem */}
-                        {poem.status === 'approved' && poem.contributed_by && (
-                            <div className={`mt-10 pt-6 border-t border-maroon/10 flex flex-col items-center gap-2 text-xs text-foreground/50 font-english ${isFocused ? 'items-center' : 'items-center lg:items-start'}`}>
-                                <span className="uppercase tracking-widest text-[10px] font-bold text-foreground/30">Contributed by</span>
-                                <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-gold/5 border border-gold/10">
-                                    <UserAvatar user={poem.contributed_by} size={18} />
-                                    <span className="font-semibold text-foreground/70">
-                                        {poem.contributed_by.display_name || poem.contributed_by.name}
-                                    </span>
-                                </div>
-                            </div>
-                        )}
-
-                        {/* Readers whose suggested corrections were accepted */}
-                        {poem.status === 'approved' && !!poem.contributors?.length && (
-                            <div data-testid="poem-contributors" className={`mt-6 flex flex-col gap-2 text-xs text-foreground/50 font-english ${isFocused ? 'items-center' : 'items-center lg:items-start'}`}>
-                                <span className="uppercase tracking-widest text-[10px] font-bold text-foreground/30">{t.suggest_also_improved}</span>
-                                <div className="flex flex-wrap justify-center lg:justify-start gap-2">
-                                    {poem.contributors.map((c) => (
-                                        <div key={c.id} className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-gold/5 border border-gold/10">
-                                            <UserAvatar user={c} size={18} />
-                                            <span className="font-semibold text-foreground/70">{c.display_name || c.name}</span>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
+                        {/* Contributors: the submitter by name, readers who improved it as small faces */}
+                        {poem.status === 'approved' && (
+                            <PoemContributors
+                                submitter={poem.contributed_by}
+                                improvers={poem.contributors}
+                                className={`mt-10 text-center ${isFocused ? '' : 'lg:text-left'}`}
+                            />
                         )}
                     </article>
 
