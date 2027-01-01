@@ -170,6 +170,8 @@ export const WordTooltip: React.FC<WordTooltipProps> = ({
                                                 {!marathiDefinition && !englishDefinition && (
                                                     <p className={`text-sm text-foreground/60 leading-relaxed ${language === "devanagari" ? "font-marathi" : "font-english"}`}>
                                                         {t.word_no_meaning_body}
+                                                        {/* The contribute form arrives with the suggestions task; text only for now. */}
+                                                        <span data-testid="word-contribute" className="block mt-1 text-maroon/80">{t.word_no_meaning_contribute}</span>
                                                     </p>
                                                 )}
                                                 {marathiDefinition && (
@@ -233,6 +235,9 @@ export const WordTooltip: React.FC<WordTooltipProps> = ({
                                     <span className="text-sm font-medium text-foreground/80">{t.word_no_meaning_title}</span>
                                     <span className="text-xs text-foreground/50 mt-1 max-w-[240px]">
                                         {t.word_no_meaning_body}
+                                    </span>
+                                    <span data-testid="word-contribute" className="text-xs text-maroon/80 mt-1 max-w-[240px]">
+                                        {t.word_no_meaning_contribute}
                                     </span>
                                 </div>
                             )}

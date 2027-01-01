@@ -39,6 +39,8 @@ describe("WordTooltip missing meaning", () => {
         const data = { id: 1, devnagri: "अज्ञात", definition_en: null, definition_mr: null } as unknown as WordOut;
         wrap(<WordTooltip word="अज्ञात" data={data} isOpen onOpenChange={() => {}} />);
         expect(screen.getAllByText(NO_MEANING).length).toBeGreaterThan(0);
+        const contribute = screen.getAllByTestId("word-contribute")[0].textContent ?? "";
+        expect(Object.values(translations).some((d) => d.word_no_meaning_contribute === contribute)).toBe(true);
     });
 
     it("does not show the message when a definition exists", () => {
@@ -46,5 +48,6 @@ describe("WordTooltip missing meaning", () => {
         wrap(<WordTooltip word="पाणी" data={data} isOpen onOpenChange={() => {}} />);
         expect(screen.getAllByText("water").length).toBeGreaterThan(0);
         expect(screen.queryByText(NO_MEANING)).toBeNull();
+        expect(screen.queryByTestId("word-contribute")).toBeNull();
     });
 });

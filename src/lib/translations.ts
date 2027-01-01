@@ -126,6 +126,7 @@ export interface TranslationDictionary {
     submit_ph_tags: string;
     word_no_meaning_title: string;
     word_no_meaning_body: string;
+    word_no_meaning_contribute: string;
     submit_label_body: string;
     submit_btn_scan: string;
     submit_ph_body: string;
@@ -308,6 +309,7 @@ export const translations: Record<Language, TranslationDictionary> = {
         submit_ph_tags: "Type a tag and press Enter (up to 10)",
         word_no_meaning_title: "Meaning not available yet",
         word_no_meaning_body: "We don't have a meaning for this word in our database yet.",
+        word_no_meaning_contribute: "Do you know the meaning? Please contribute.",
         submit_label_body: "Poem Body (Marathi)",
         submit_btn_scan: "Scan Manuscript",
         submit_ph_body: "Paste or type poem in Devanagari...",
@@ -487,6 +489,7 @@ export const translations: Record<Language, TranslationDictionary> = {
         submit_ph_tags: "टॅग लिहा आणि Enter दाबा (जास्तीत जास्त १०)",
         word_no_meaning_title: "अर्थ अद्याप उपलब्ध नाही",
         word_no_meaning_body: "या शब्दाचा अर्थ आमच्या डेटाबेसमध्ये अद्याप उपलब्ध नाही.",
+        word_no_meaning_contribute: "तुम्हाला याचा अर्थ माहीत आहे का? कृपया योगदान द्या.",
         submit_label_body: "कवितेचा मजकूर (मराठी)",
         submit_btn_scan: "हस्तलिखित स्कॅन करा",
         submit_ph_body: "देवनागरीमध्ये कविता पेस्ट किंवा टाइप करा...",
